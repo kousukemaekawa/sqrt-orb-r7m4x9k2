@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>√ORB — 平方根バトル</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD (ゲーム中) -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-left-col">
+          <div class="hud-card timer-card">
+            <span class="hud-label">TIME</span>
+            <span id="timerDisplay" class="hud-value mono">60.0</span>
+          </div>
+          <button id="resetOrbBtn" class="btn-reset-orb hidden">√30になってもう一回</button>
+        </div>
+
+        <div class="hud-card score-card">
+          <div class="score-main">
+            <span class="hud-label">SCORE</span>
+            <span id="scoreDisplay" class="hud-value mono">5.47723</span>
+          </div>
+          <div class="score-sub">
+            <span id="orbValueDisplay" class="badge badge-orb">現在: √30</span>
+            <span id="boostDisplay" class="badge badge-boost">BOOST ×1.00</span>
+            <span id="baseScoreDisplay" class="badge badge-base">素点: 5.47723</span>
+          </div>
+        </div>
+
+        <div class="hud-right-col">
+          <button id="restartGameBtn" class="btn-restart-hud">もう一回</button>
+          <div class="hud-card rank-card">
+            <span class="hud-label">RANKING</span>
+            <ol id="leaderboardList" class="leaderboard-list"></ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- 240 (√57600) までのブーストゲージ -->
+      <div class="boost-bar-wrap">
+        <div class="boost-bar-info">
+          <span>次のブースト (√57600 = 240) まで</span>
+          <span id="boostProgressText" class="mono">5.48 / 240.00</span>
+        </div>
+        <div class="boost-bar-track">
+          <div id="boostBarFill" class="boost-bar-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- タイトル / 難易度選択画面 -->
+    <div id="startScreen" class="overlay">
+      <div class="modal start-modal">
+        <div class="title-badge">NEW MATH ACTION</div>
+        <h1 class="game-title">√ORB <span class="title-sub">平方根バトル</span></h1>
+        <p class="game-desc">
+          1分間で最も高いスコアを目指せ！マウス／タッチで自分の玉を動かし、数字玉を吸収して大きくしよう。
+        </p>
+
+        <div class="rules-grid">
+          <div class="rule-item rule-mul">
+            <div class="rule-icon">×</div>
+            <div class="rule-text">
+              <strong>合成数（通常の玉）</strong>
+              <span>自分以下の玉を吸収して掛け算！（√A × √B）※自分とCPUのみ吸収できます。</span>
+            </div>
+          </div>
+          <div class="rule-item rule-div">
+            <div class="rule-icon">÷</div>
+            <div class="rule-text">
+              <strong>平方数（整数になる √）</strong>
+              <span>√4(=2) や √9(=3) に当たるとその整数で割られる！（小数第1位で四捨五入）</span>
+            </div>
+          </div>
+          <div class="rule-item rule-sub">
+            <div class="rule-icon">−</div>
+            <div class="rule-text">
+              <strong>素数（√2, √3, √5...）</strong>
+              <span>根の中身がその分だけ減る！√0.1になったら左上のボタンで初期値に戻せます。</span>
+            </div>
+          </div>
+          <div class="rule-item rule-boost">
+            <div class="rule-icon">⚡</div>
+            <div class="rule-text">
+              <strong>ブースト・CPUバトル・5秒消滅</strong>
+              <span>240(√57600)超えやCPU戦勝利でスコア×1.5＆敗者は初期値へ！玉は5秒で消滅。</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="difficulty-section">
+          <div class="diff-label">難易度を選択してスタート</div>
+          <div class="diff-buttons">
+            <button class="btn btn-easy" data-diff="easy">
+              <span class="btn-title">EASY</span>
+              <span class="btn-sub">根 1〜100 / 初期 √30</span>
+            </button>
+            <button class="btn btn-normal" data-diff="normal">
+              <span class="btn-title">NORMAL</span>
+              <span class="btn-sub">根 1〜300 / 初期 √60</span>
+            </button>
+            <button class="btn btn-hard" data-diff="hard">
+              <span class="btn-title">HARD</span>
+              <span class="btn-sub">根 1〜1000 / 初期 √200</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="resultScreen" class="overlay hidden">
+      <div class="modal result-modal">
+        <div id="resultBadge" class="title-badge">TIME UP!</div>
+        <h2 id="resultHeadline" class="result-headline">1位 勝利！</h2>
+
+        <div class="result-stats">
+          <div class="stat-box">
+            <span class="stat-label">最終スコア</span>
+            <span id="finalScore" class="stat-val mono">0.00000</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">ブースト回数</span>
+            <span id="finalBoosts" class="stat-val mono">0回 (×1.00)</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">最終の玉</span>
+            <span id="finalOrb" class="stat-val mono">√30</span>
+          </div>
+        </div>
+
+        <div class="final-ranking-box">
+          <h3>最終順位（1分間）</h3>
+          <ol id="finalLeaderboard" class="final-leaderboard"></ol>
+        </div>
+
+        <div class="result-actions">
+          <button id="retryBtn" class="btn btn-primary">もう一回プレイ</button>
+          <button id="backToTitleBtn" class="btn btn-secondary">難易度選択へ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
