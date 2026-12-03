@@ -68,9 +68,20 @@
     return s * s === n;
   }
 
+  function hasSquareFactor(n) {
+    // √12 (= 2√3) のように 〇√〇 で表せる数（平方数自体は除く）
+    if (!Number.isInteger(n) || n < 8) return false;
+    if (isPerfectSquare(n)) return false;
+    for (let k = 2; k * k <= n; k++) {
+      if (n % (k * k) === 0) return true;
+    }
+    return false;
+  }
+
   function classifyNumber(n) {
     if (isPerfectSquare(n)) return 'square';
     if (isPrime(n)) return 'prime';
+    if (hasSquareFactor(n)) return 'simplifiable';
     return 'composite';
   }
 
@@ -303,13 +314,18 @@
       return true;
     }
 
-    // 通常の合成数（または1）：大きい方が小さい方を吸収して掛けられる
+    // 通常の合成数（または1）、および 〇√〇 で表せる数（simplifiable：効果2乗）
     if (actor.radicand >= n) {
-      actor.radicand = round1(actor.radicand * n);
+      const isSimplifiable = orb.type === 'simplifiable';
+      const mul = isSimplifiable ? n * n : n;
+      const effectColor = isSimplifiable ? '#60a5fa' : '#34d399';
+      const labelText = isSimplifiable ? `×${mul} (〇√〇二乗 √${n})` : `×${n}`;
+
+      actor.radicand = round1(actor.radicand * mul);
       if (actor.isPlayer) {
-        addFloatingText(actor.x, actor.y - actor.radius - 10, `×${n}`, '#34d399');
+        addFloatingText(actor.x, actor.y - actor.radius - 10, labelText, effectColor);
       }
-      spawnPopParticles(orb.x, orb.y, '#34d399', 8);
+      spawnPopParticles(orb.x, orb.y, effectColor, isSimplifiable ? 12 : 8);
 
       // 240超え（根が57600超え）チェック → リセット＆スコア倍率×1.5
       if (actor.radicand > BOOST_THRESHOLD_RAD) {
@@ -386,7 +402,7 @@
         let bestOrb = null;
         let bestDist = Infinity;
         for (const orb of orbs) {
-          if (orb.type === 'composite' && cpu.radicand >= orb.n) {
+          if ((orb.type === 'composite' || orb.type === 'simplifiable') && cpu.radicand >= orb.n) {
             const d = Math.hypot(orb.x - cpu.x, orb.y - cpu.y);
             if (d < bestDist) {
               bestDist = d;
@@ -634,6 +650,9 @@
       } else if (orb.type === 'prime') {
         fill = '#2e101b';
         stroke = '#fb7185';
+      } else if (orb.type === 'simplifiable') {
+        fill = '#0c1e3e';
+        stroke = '#3b82f6';
       }
 
       // 残り1秒で点滅
