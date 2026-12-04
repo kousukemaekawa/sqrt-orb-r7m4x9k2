@@ -70,12 +70,23 @@
 
   function hasSquareFactor(n) {
     // √12 (= 2√3) のように 〇√〇 で表せる数（平方数自体は除く）
-    if (!Number.isInteger(n) || n < 8) return false;
+    // ただし、いずれかの素因数が3以上の奇数個（3, 5, 7...）含まれるものは除く
+    if (!Number.isInteger(n) || n < 12) return false;
     if (isPerfectSquare(n)) return false;
-    for (let k = 2; k * k <= n; k++) {
-      if (n % (k * k) === 0) return true;
+    let temp = n;
+    let hasEvenPower = false;
+    for (let p = 2; p * p <= temp; p++) {
+      if (temp % p === 0) {
+        let count = 0;
+        while (temp % p === 0) {
+          temp /= p;
+          count++;
+        }
+        if (count >= 3 && count % 2 === 1) return false;
+        if (count >= 2) hasEvenPower = true;
+      }
     }
-    return false;
+    return hasEvenPower;
   }
 
   function classifyNumber(n) {
@@ -331,7 +342,7 @@
       if (actor.radicand > BOOST_THRESHOLD_RAD) {
         actor.bankedBaseScore += BOOST_THRESHOLD_VAL;
         actor.boostCount += 1;
-        actor.multiplier = Math.pow(1.5, actor.boostCount);
+        actor.multiplier *= 1.5;
         actor.radicand = getInitialRadicand();
 
         if (actor.isPlayer) {
@@ -473,7 +484,7 @@
       }
     }
 
-    // 6. Actor-to-Actor Collisions (プレイヤーとCPU／CPU同士の衝突バトル)
+    // 6. Actor-to-Actor Collisions (数比べ：現在の √〇 の大きさで勝負)
     for (let i = 0; i < actors.length; i++) {
       for (let j = i + 1; j < actors.length; j++) {
         const a = actors[i];
@@ -484,16 +495,13 @@
         const dy = a.y - b.y;
         const dist = Math.hypot(dx, dy);
         if (dist < a.radius + b.radius) {
-          const scoreA = getActorTotalScore(a);
-          const scoreB = getActorTotalScore(b);
-          if (Math.abs(scoreA - scoreB) < 1e-6) continue;
+          if (Math.abs(a.radicand - b.radicand) < 1e-6) continue;
 
-          const strong = scoreA > scoreB ? a : b;
-          const weak = scoreA > scoreB ? b : a;
+          const strong = a.radicand > b.radicand ? a : b;
+          const weak = a.radicand > b.radicand ? b : a;
 
-          // 強い方のスコアが1.5倍になり、弱かった方は難易度に応じた初期値に戻される
-          strong.boostCount += 1;
-          strong.multiplier = Math.pow(1.5, strong.boostCount);
+          // 数比べ：強い方のスコア倍率が1.2倍になり、弱かった方は難易度に応じた初期値に戻される
+          strong.multiplier *= 1.2;
           weak.radicand = getInitialRadicand();
           weak.aiTarget = null;
 
@@ -508,9 +516,9 @@
           b.vy -= ny * 260;
 
           if (strong.isPlayer) {
-            addFloatingText(strong.x, strong.y - strong.radius - 20, `撃破! スコア×1.5`, '#fbbf24');
+            addFloatingText(strong.x, strong.y - strong.radius - 20, `数比べ勝利! ×1.2`, '#fbbf24');
           } else if (weak.isPlayer) {
-            addFloatingText(weak.x, weak.y - weak.radius - 20, `敗北… √${getInitialRadicand()}に戻された`, '#fb7185');
+            addFloatingText(weak.x, weak.y - weak.radius - 20, `数比べ敗北… √${getInitialRadicand()}に戻された`, '#fb7185');
           }
           spawnPopParticles((a.x + b.x) / 2, (a.y + b.y) / 2, '#fbbf24', 18);
         }
