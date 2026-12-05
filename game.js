@@ -38,8 +38,8 @@
 
   const DIFFICULTIES = {
     easy: { label: 'EASY', maxVal: 100, targetOrbs: 75, initialRadicand: 30 },
-    normal: { label: 'NORMAL', maxVal: 300, targetOrbs: 85, initialRadicand: 60 },
-    hard: { label: 'HARD', maxVal: 1000, targetOrbs: 95, initialRadicand: 200 },
+    normal: { label: 'NORMAL', maxVal: 300, targetOrbs: 85, initialRadicand: 90 },
+    hard: { label: 'HARD', maxVal: 1000, targetOrbs: 95, initialRadicand: 300 },
   };
 
   function getInitialRadicand() {
