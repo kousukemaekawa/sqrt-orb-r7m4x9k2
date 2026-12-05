@@ -361,7 +361,8 @@
       if (actor.isPlayer) {
         addFloatingText(actor.x, actor.y - actor.radius - 10, `大きすぎ! (√${n})`, '#94a3b8');
       }
-      return false;
+      spawnPopParticles(orb.x, orb.y, '#94a3b8', 8);
+      return true;
     }
   }
 
